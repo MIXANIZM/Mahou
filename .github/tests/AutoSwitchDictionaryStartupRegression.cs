@@ -143,6 +143,89 @@ static class AutoSwitchDictionaryStartupRegression {
         Check(after == before, "disabled AutoSwitch reparsed the dictionary");
         Check(File.Exists(dictionaryPath) && bytesBefore.SequenceEqual(File.ReadAllBytes(dictionaryPath)),
               "disabled AutoSwitch changed or deleted AS_dict.txt");
+        Check(StaticField<object>(hookType, "as_lookup") == null,
+              "disabled AutoSwitch did not clear the rule index");
+    }
+
+    static void CheckReplacementSpacing() {
+        var count = hookType.GetMethod("AutoSwitchBackspaceCount", BindingFlags.Static | BindingFlags.NonPublic);
+        Check(count != null, "AutoSwitch backspace plan is missing");
+        if (count == null) return;
+        Func<int, bool, bool, int> plan = (keys, endsWithSpace, addOneSpace) =>
+            (int)count.Invoke(null, new object[] { keys, endsWithSpace, addOneSpace });
+        // "ghbdtn" + Space: the Space is already typed, so it is removed together with the word
+        // and re-typed only when AutoSwitch SpaceAfter is enabled.
+        Check(plan(6, false, false) == 7, "AddOneSpace=false must remove six letters and the triggering Space");
+        Check(plan(7, true, true) == 7, "AddOneSpace=true must remove the word and its tracked Space only");
+        Check(plan(6, false, true) == 7, "AddOneSpace word without tracked Space changed backspace count");
+        Check(plan(0, false, false) == 0 && plan(1, true, true) == 0, "empty word must not schedule backspaces");
+    }
+
+    static object NewLookup(string[] sources) {
+        var lookupType = hookType.GetNestedType("AutoSwitchLookup", BindingFlags.NonPublic);
+        return lookupType.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new[] { typeof(string[]) }, null).Invoke(new object[] { sources });
+    }
+
+    static int Find(string text, string[] sources, string[] replacements, object lookup, string endings,
+                    out string suffix) {
+        var find = hookType.GetMethod("FindAutoSwitchRule", BindingFlags.Static | BindingFlags.NonPublic);
+        var arguments = new object[] { text, sources, replacements, lookup, endings, null };
+        var index = (int)find.Invoke(null, arguments);
+        suffix = (string)arguments[5];
+        return index;
+    }
+
+    static void CheckRuleLookup() {
+        var sources = new[] { "Ghbdtn", "", "ghbdtn", "vbh" };
+        var replacements = new[] { "first", "EMPTY", "second", "world" };
+        var candidates = new[] { NewLookup(sources), null, NewLookup(new[] { "other" }) };
+        foreach (var candidate in candidates) {
+            string suffix;
+            Check(Find("gHBDTN", sources, replacements, candidate, ".,", out suffix) == 0 && suffix == "",
+                  "case-insensitive first match changed");
+            Check(Find("vbh,", sources, replacements, candidate, ".,", out suffix) == 3 && suffix == ",",
+                  "ending-symbol match changed");
+            Check(Find("vbh!", sources, replacements, candidate, ".,", out suffix) == -1,
+                  "unconfigured ending symbol matched");
+            Check(Find(".", sources, replacements, candidate, ".,", out suffix) == -1,
+                  "empty alias matched a lone ending symbol");
+            Check(Find("unknown", sources, replacements, candidate, ".,", out suffix) == -1,
+                  "unknown source matched");
+        }
+
+        load.Invoke(null, new object[] { "->alpha\n====>beta<====\n" });
+        var published = StaticField<object>(hookType, "as_lookup");
+        Check(published != null && ReferenceEquals(Field(published, "Sources"),
+                  StaticField<string[]>(hookType, "as_wrongs")),
+              "rule index was not published with the active dictionary");
+    }
+
+    static void CheckBundledLookup(object bundledResult) {
+        var sources = Sources(bundledResult);
+        var replacements = Replacements(bundledResult);
+        var lookup = NewLookup(sources);
+        const string endings = ".,!?";
+        var checkedCount = 0;
+        for (var index = 0; index < sources.Length; index += 97) {
+            foreach (var text in new[] { sources[index], sources[index].ToUpperInvariant(), sources[index] + "," }) {
+                string indexedSuffix, linearSuffix;
+                var indexed = Find(text, sources, replacements, lookup, endings, out indexedSuffix);
+                var linear = Find(text, sources, replacements, null, endings, out linearSuffix);
+                Check(indexed == linear && indexedSuffix == linearSuffix,
+                      "indexed and linear AutoSwitch lookup differ for bundled rule " + index);
+                checkedCount++;
+            }
+        }
+        Console.WriteLine("AutoSwitch lookup equivalence checked for " + checkedCount + " bundled inputs.");
+
+        var watch = Stopwatch.StartNew();
+        string suffix;
+        for (var repeat = 0; repeat < 10000; repeat++)
+            Find("ghbdtn", sources, replacements, lookup, endings, out suffix);
+        watch.Stop();
+        Check(watch.ElapsedMilliseconds < 2000, "10000 indexed lookups took " + watch.ElapsedMilliseconds + " ms");
+        Console.WriteLine("10000 indexed AutoSwitch lookups completed in " + watch.ElapsedMilliseconds + " ms.");
     }
 
     static string BuildLargeDictionary(int count) {
@@ -192,7 +275,11 @@ static class AutoSwitchDictionaryStartupRegression {
             Check(sources[BundledAliasCount - 1] == "yjhvfkmyj" &&
                   replacements[BundledAliasCount - 1] == "нормально",
                   "final bundled rule changed");
+            CheckBundledLookup(bundledResult);
         }
+
+        CheckReplacementSpacing();
+        CheckRuleLookup();
 
         CheckSimpleFormats();
         CheckFailClosed();

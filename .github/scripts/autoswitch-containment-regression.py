@@ -44,8 +44,7 @@ elif replacement.count("AutoSwitchSafety.CanMutateNow(autoSwitchContext)") < 7:
     errors.append("literal AutoSwitch replacement is not revalidated before every mutation stage")
 
 for mutation in (
-    "KInputs.MakeInput(KInputs.AddPress(Keys.Back))",
-    "KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count))",
+    "KInputs.MakeInput(KInputs.AddPress(Keys.Back, backspaces))",
     "KInputs.MakeInput(BuildAutoSwitchLiteralInputs(replacementText))",
     "ChangeToLayout(Locales.ActiveWindow(), targetLayout)",
     "KInputs.MakeInput(KInputs.AddPress(Keys.Space))",

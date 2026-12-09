@@ -63,6 +63,7 @@ namespace Mahou {
 		public static List<IntPtr> ConHost_HWNDs = new List<IntPtr>();
 		public static string[] as_wrongs;
 		public static string[] as_corrects;
+		static AutoSwitchLookup as_lookup;
 		static DICT<string,string> DefaultTransliterationDict = new DICT<string, string>( new Dictionary<string,string>() {
 				{"Щ", "SCH"}, {"щ", "sch"}, {"Ч", "CH"}, {"Ш", "SH"}, {"Ё", "JO"}, {"ВВ", "W"},
 				{"Є", "EH"}, {"ю", "yu"}, {"я", "ya"}, {"є", "eh"}, {"Ж", "ZH"},
@@ -893,31 +894,103 @@ namespace Mahou {
 			}
 			return false;
 		}
-		static bool CheckAutoSwitch(string sourceText, List<YuKey> word, AutoSwitchSourceContext autoSwitchContext) {
-			if (String.IsNullOrEmpty(sourceText) || word == null ||
-				as_wrongs == null || as_corrects == null ||
-				!AutoSwitchSafety.CanMutateNow(autoSwitchContext)) return false;
+		/// <summary>
+		/// Case-insensitive first-match index over the published AutoSwitch sources.
+		/// It is valid only for the exact <see cref="Sources"/> array it was built from.
+		/// </summary>
+		internal sealed class AutoSwitchLookup {
+			internal readonly string[] Sources;
+			internal readonly Dictionary<string, int> FirstIndex;
 
+			internal AutoSwitchLookup(string[] sources) {
+				Sources = sources;
+				FirstIndex = new Dictionary<string, int>(sources == null ? 0 : sources.Length, StringComparer.Ordinal);
+				if (sources == null) return;
+				for (var i = 0; i < sources.Length; i++) {
+					var source = sources[i];
+					if (source == null) break;
+					if (source.Length == 0) continue;
+					var key = source.ToLowerInvariant();
+					if (!FirstIndex.ContainsKey(key)) FirstIndex.Add(key, i);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Returns the first rule matching the typed source, either exactly or with one configured
+		/// ending symbol, or -1. Uses the index when it belongs to <paramref name="sources"/> and
+		/// otherwise falls back to an equivalent linear scan. Empty aliases never match.
+		/// </summary>
+		internal static int FindAutoSwitchRule(string sourceText, string[] sources, string[] replacements,
+		                                       AutoSwitchLookup lookup, string endSymbols, out string suffix) {
+			suffix = "";
+			if (String.IsNullOrEmpty(sourceText) || sources == null || replacements == null) return -1;
+			var limit = Math.Min(sources.Length, replacements.Length);
 			var sourceLower = sourceText.ToLowerInvariant();
-			for (var i = 0; i < as_wrongs.Length && i < as_corrects.Length; i++) {
-				var configuredSource = as_wrongs[i];
-				var configuredReplacement = as_corrects[i];
+			if (lookup != null && ReferenceEquals(lookup.Sources, sources)) {
+				int exact;
+				if (!lookup.FirstIndex.TryGetValue(sourceLower, out exact)) exact = -1;
+				var withEnding = -1;
+				var endingFound = '\0';
+				if (!String.IsNullOrEmpty(endSymbols) && sourceLower.Length > 1) {
+					var last = sourceLower[sourceLower.Length - 1];
+					foreach (var ending in endSymbols) {
+						if (Char.ToLowerInvariant(ending) != last) continue;
+						if (!lookup.FirstIndex.TryGetValue(sourceLower.Substring(0, sourceLower.Length - 1), out withEnding))
+							withEnding = -1;
+						endingFound = ending;
+						break;
+					}
+				}
+				var found = exact >= 0 && (withEnding < 0 || exact < withEnding) ? exact : withEnding;
+				if (found < 0) return -1;
+				if (found < limit && replacements[found] != null) {
+					if (found == withEnding) suffix = endingFound.ToString();
+					return found;
+				}
+			}
+			for (var i = 0; i < limit; i++) {
+				var configuredSource = sources[i];
 				if (configuredSource == null) break;
-				if (configuredReplacement == null) continue;
-
-				var suffix = "";
-				var sourceMatches = sourceLower == configuredSource.ToLowerInvariant();
-				if (!sourceMatches && !String.IsNullOrEmpty(AS_END_symbols) &&
-					sourceText.Length == configuredSource.Length + 1) {
-					foreach (var ending in AS_END_symbols) {
+				if (replacements[i] == null || configuredSource.Length == 0) continue;
+				if (configuredSource.Length == sourceText.Length &&
+					sourceLower == configuredSource.ToLowerInvariant()) return i;
+				if (!String.IsNullOrEmpty(endSymbols) && sourceText.Length == configuredSource.Length + 1) {
+					foreach (var ending in endSymbols) {
 						if (sourceLower == (configuredSource + ending).ToLowerInvariant()) {
 							suffix = ending.ToString();
-							sourceMatches = true;
-							break;
+							return i;
 						}
 					}
 				}
-				if (!sourceMatches) continue;
+			}
+			suffix = "";
+			return -1;
+		}
+
+		/// <summary>
+		/// Number of Backspace presses that remove the typed source and the Space that triggered
+		/// AutoSwitch. With AddOneSpace the tracked word already ends with that Space key.
+		/// Returns 0 when there is nothing to replace.
+		/// </summary>
+		internal static int AutoSwitchBackspaceCount(int wordKeyCount, bool wordEndsWithSpace, bool addOneSpace) {
+			var typedKeys = wordKeyCount - (addOneSpace && wordEndsWithSpace ? 1 : 0);
+			return typedKeys <= 0 ? 0 : typedKeys + 1;
+		}
+
+		static bool CheckAutoSwitch(string sourceText, List<YuKey> word, AutoSwitchSourceContext autoSwitchContext) {
+			var sources = as_wrongs;
+			var replacements = as_corrects;
+			var lookup = as_lookup;
+			if (String.IsNullOrEmpty(sourceText) || word == null ||
+				sources == null || replacements == null ||
+				!AutoSwitchSafety.CanMutateNow(autoSwitchContext)) return false;
+
+			var sourceLower = sourceText.ToLowerInvariant();
+			string suffix;
+			var i = FindAutoSwitchRule(sourceText, sources, replacements, lookup, AS_END_symbols, out suffix);
+			if (i >= 0) {
+				var configuredReplacement = replacements[i];
 
 				if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
 				if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
@@ -925,7 +998,10 @@ namespace Mahou {
 				var replacementText = configuredReplacement + suffix;
 				var sourceLayout = WordGuessLayout(sourceLower, 0, false).Item2;
 				var targetLayout = WordGuessLayout(replacementText, 0, false).Item2;
-				if (sourceLayout == as_lword_layout && _hasKey(as_wrongs, configuredReplacement)) {
+				var replacementIsSource = lookup != null && ReferenceEquals(lookup.Sources, sources)
+					? configuredReplacement.Length != 0 && lookup.FirstIndex.ContainsKey(configuredReplacement.ToLowerInvariant())
+					: _hasKey(sources, configuredReplacement);
+				if (sourceLayout == as_lword_layout && replacementIsSource) {
 					Logging.Log("[AS] > Double-layout AutoSwitch rule matched; source remains unchanged.");
 					return false;
 				}
@@ -933,7 +1009,7 @@ namespace Mahou {
 
 				Action replace = () => PerformAutoSwitchLiteralReplacement(
 					word, sourceText, replacementText,
-					!MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
+					MahouUI.AutoSwitchSpaceAfter,
 					MahouUI.AutoSwitchSwitchToGuessLayout,
 					targetLayout, autoSwitchContext);
 
@@ -972,15 +1048,13 @@ namespace Mahou {
 			if (sourceWord == null || sourceWord.Count == 0 || replacementText == null ||
 				!AutoSwitchSafety.CanMutateNow(autoSwitchContext)) return;
 			var word = QWERTZ_wordFIX(new List<YuKey>(sourceWord));
+			var backspaces = AutoSwitchBackspaceCount(word.Count,
+				word.Count > 0 && word[word.Count - 1].key == Keys.Space, MahouUI.AddOneSpace);
+			if (backspaces == 0) return;
 			DoSelf(() => {
 				try {
 					if (!AutoSwitchSafety.CanMutateNow(autoSwitchContext)) return;
-					if (!MahouUI.AddOneSpace || !MahouUI.AutoSwitchSpaceAfter) {
-						KInputs.MakeInput(KInputs.AddPress(Keys.Back));
-						if (MahouUI.AddOneSpace && word.Count > 0) word.RemoveAt(word.Count - 1);
-					}
-					if (word.Count == 0 || !AutoSwitchSafety.CanMutateNow(autoSwitchContext)) return;
-					KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count));
+					KInputs.MakeInput(KInputs.AddPress(Keys.Back, backspaces));
 					if (MahouUI.UseDelayAfterBackspaces) {
 						Thread.Sleep(MMain.mahou.DelayAfterBackspaces);
 						if (!AutoSwitchSafety.CanMutateNow(autoSwitchContext)) return;
@@ -3814,8 +3888,11 @@ namespace Mahou {
 		}
 		internal static AutoSwitchDictionaryParseResult LoadAutoSwitchDictionary(string dictionary) {
 			var result = AutoSwitchDictionaryParser.Parse(dictionary);
-			as_wrongs = result.Success ? result.Sources : new string[0];
+			var sources = result.Success ? result.Sources : new string[0];
+			as_lookup = null;
+			as_wrongs = sources;
 			as_corrects = result.Success ? result.Replacements : new string[0];
+			as_lookup = new AutoSwitchLookup(sources);
 			return result;
 		}
 
@@ -3827,6 +3904,7 @@ namespace Mahou {
 					MahouUI.AutoSwitchDictionaryRaw = null;
 				}
 			} else {
+				as_lookup = null;
 				as_wrongs = as_corrects = null;
 				MahouUI.AutoSwitchDictionaryTooBig = false;
 				result = AutoSwitchDictionaryParser.EmptySuccess();

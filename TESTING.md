@@ -60,7 +60,7 @@ The focused physical-Windows smoke for the exact candidate is:
 2. a clean profile generates no `snippets.txt`;
 3. an existing legacy `snippets.txt` remains byte-identical and inactive;
 4. AutoSwitch can be enabled with no snippets data;
-5. Chrome converts `ghbdtn + space` to `привет`;
+5. Chrome converts `ghbdtn + space` to `привет` followed by exactly one Space (default settings), so typing `ghbdtn мир` gives `привет мир`;
 6. Microsoft Word converts `ghbdtn + space` to `привет`;
 7. modern Notepad leaves `ghbdtn + space` unchanged;
 8. rapid focus switching causes no deferred mutation;

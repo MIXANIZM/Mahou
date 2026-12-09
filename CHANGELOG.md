@@ -16,6 +16,8 @@
 
 - Smart Caps now corrects accidental uppercase letters anywhere after the first letter of each word segment, including a third initial capital and capitals in the middle; all-caps words remain unchanged.
 - AutoSwitch dictionary startup now parses once with forward-only bounded indexes and derives the displayed count from that same result.
+- AutoSwitch now removes the typed word together with the Space that triggered it and types a Space after the replacement exactly when AutoSwitch `SpaceAfter` is enabled. With the default `AddOneSpaceToLastWord=true` and `SpaceAfter=true` the previous candidate dropped that Space (`ghbdtn мир` became `приветмир`).
+- AutoSwitch rule matching uses a case-insensitive first-match index published with the parsed dictionary instead of lowercasing every rule on each Space; empty aliases never match.
 
 ### Security
 

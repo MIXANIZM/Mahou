@@ -81,6 +81,13 @@ The old `master` branch is not the current working line for modernized Mahou. Ne
 
 ## Current bounded task result
 
+### AGZ-MAH-0023 — AutoSwitch trailing Space and rule lookup
+
+- Exact starting head: `ba40fd4c588b7c48b64bcc2cdfcefbed0f39c0d6` (Draft PR #18, branch `agz-mah-0019-remove-snippets-decouple-autoswitch`).
+- Defect found by code review before any smoke of `ba40fd4`: with default `AddOneSpaceToLastWord=true` and AutoSwitch `SpaceAfter=true` the literal replacement deleted the triggering Space and never re-typed it; rule matching lowercased every dictionary rule on each Space inside the keyboard hook.
+- Fix: the word and its triggering Space are always removed and a Space is typed after the replacement exactly when AutoSwitch `SpaceAfter` is enabled; matching uses a first-match case-insensitive index published with the dictionary, with an equivalent linear fallback. Empty aliases never match.
+- Local x64 executable regressions and all source regressions pass. Exact-head CI is pending. AGZ-MAH-0022 must build the new head, not `ba40fd4`. Runtime remains `2.9.0.1-dev`; no physical verification is claimed.
+
 ### AGZ-MAH-0020 — AutoSwitch dictionary startup remediation
 
 - Exact starting head: `5527f662cb844ba90d264f5b93cb27f8334bf295`.

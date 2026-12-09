@@ -50,6 +50,19 @@ for required in (
 if "Snippet" in auto_region or "snip" in auto_region.lower():
     errors.append("AutoSwitch routing still contains snippet dependencies")
 
+# The triggering Space is always removed with the word and re-added only by AutoSwitch SpaceAfter;
+# AddOneSpace must not suppress it, and rule lookup must not scan the whole dictionary per key.
+if "!MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter" in hook:
+    errors.append("AutoSwitch trailing Space still depends on AddOneSpace")
+for required in (
+    "internal static int AutoSwitchBackspaceCount(",
+    "KInputs.MakeInput(KInputs.AddPress(Keys.Back, backspaces))",
+    "internal static int FindAutoSwitchRule(",
+    "as_lookup = new AutoSwitchLookup(sources);",
+):
+    if required not in hook:
+        errors.append("AutoSwitch spacing/lookup marker missing: " + required)
+
 for required in (
     "static readonly List<char> autoSwitchText",
     "static string lastAutoSwitchText",
