@@ -85,7 +85,7 @@ The old `master` branch is not the current working line for modernized Mahou. Ne
 
 - Exact starting head: `77a12118d371d117afd1e4ef1460d98f5373fc54` (Draft PR #18 head, the verified AGZ-MAH-0023 Stage A candidate). Task branch: `agz-mah-0024-tray-icon-rendering`; PR #18 head is not moved.
 - Defect (user report with screenshot): blurry, clipped `Ru` text icon and clipped tray tooltip at 200% display scaling.
-- Fix: `TrayIconRenderer` draws text badges, flags and the default/symbol-ignore icons at the real tray size; the tooltip is `Mahou (魔法)` plus the current layout name and optional disabled state on separate lines.
+- Fix: `TrayIconRenderer` draws text badges, flags and the default/symbol-ignore icons at the real tray size; the tray tooltip is just `Mahou`.
 - Local x64 executable regressions (including the new `TrayIconRenderingRegression`) and all source regressions pass. Exact-head CI and a physical tray check at the user's display scale are pending. Runtime remains `2.9.0.1-dev`.
 
 ### AGZ-MAH-0023 — AutoSwitch trailing Space and rule lookup

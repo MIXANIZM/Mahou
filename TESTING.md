@@ -24,10 +24,9 @@ The AutoSwitch independence gate proves that snippets UI/runtime/persistence is 
 2. badges are opaque with rounded corners, and transparent mode keeps transparent corners;
 3. an unreadable label color on a transparent background is replaced by a readable one for the taskbar theme, and a readable color is kept;
 4. flags scale to every tray size without losing colors, 2× scaling stays pixel-sharp, and non-square images are centered;
-5. the tooltip stays within the 63-character `NotifyIcon` limit, keeps its title and puts layout and state on short separate lines;
-6. layout names (`Русский`, `English`) and two-letter labels are derived correctly.
+5. the tray tooltip is exactly `Mahou` and two-letter labels are derived correctly.
 
-Physical check (Stage A): at the user's display scale the tray text icon shows a sharp, centered `RU`/`EN` badge that switches with the layout, flags mode shows a sharp flag, the default icon is the butterfly, and hovering shows `Mahou (魔法)` with the layout name on the next line, unclipped.
+Physical check (Stage A): at the user's display scale the tray text icon shows a sharp, centered `RU`/`EN` badge that switches with the layout, flags mode shows a sharp flag, the default icon is the butterfly, and hovering shows just `Mahou`, unclipped.
 
 ## AGZ-MAH-0020 AutoSwitch dictionary startup regression
 

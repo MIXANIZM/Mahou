@@ -811,7 +811,6 @@ namespace Mahou {
 				InitLangDisplays(true);
 				Text = Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
 				Text += " ["+MMain.Lang[Languages.Element.Disabled]+"]";
-				icon.SetTooltipState(MMain.Lang[Languages.Element.Disabled]);
 				SetStaticTrayIcon(TrayIconRenderer.DefaultIcon);
 				ENABLED = false;
 			} else {
@@ -826,7 +825,6 @@ namespace Mahou {
 				if (UseJKL)
 					jklXHidServ.Init();
 				Text = Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
-				icon.SetTooltipState(null);
 				ChangeTrayIconToFlag(true);
 			}
 			icon.CheckEnDis(ENABLED);
@@ -2460,7 +2458,6 @@ namespace Mahou {
 	//			Debug.WriteLine("refresh?"+ (lastTrayFlagLayout != lcid || force));
 				if (lastTrayFlagLayout != lcid || force) {
 					RefreshFLAG(force);
-					icon.SetTooltipLayout(TrayIconRenderer.LayoutName(lcid));
 					Bitmap b = null;
 					try {
 						if (FLAG != null) b = new Bitmap(FLAG);

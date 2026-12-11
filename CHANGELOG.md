@@ -19,7 +19,7 @@
 - AutoSwitch now removes the typed word together with the Space that triggered it and types a Space after the replacement exactly when AutoSwitch `SpaceAfter` is enabled. With the default `AddOneSpaceToLastWord=true` and `SpaceAfter=true` the previous candidate dropped that Space (`ghbdtn мир` became `приветмир`).
 - AutoSwitch rule matching uses a case-insensitive first-match index published with the parsed dictionary instead of lowercasing every rule on each Space; empty aliases never match.
 - Tray icons are rendered at the real notification-area size for the current display scale instead of a fixed 16×16 bitmap stretched by Windows. The text icon is a centered, bold two-letter label (`RU`, `EN`) fitted inside a rounded badge in the configured layout colors (or directly on the taskbar with an automatically readable color when the background is transparent); flags keep pixel-sharp edges; the default and symbol-ignore butterflies use the matching frame of the application icon.
-- The tray tooltip is now short and multi-line (`Mahou (魔法)`, current layout name, optional disabled state) so Windows 11 no longer clips it.
+- The tray tooltip is now just `Mahou`, so Windows 11 no longer clips it.
 
 ### Security
 

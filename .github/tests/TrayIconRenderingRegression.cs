@@ -28,15 +28,6 @@ static class TrayIconRenderingRegression {
         return (Bitmap)Method("RenderImage", typeof(Image), typeof(int)).Invoke(null, new object[] { source, size });
     }
 
-    static string Tooltip(string title, string layout, string state) {
-        return (string)Method("TooltipText", typeof(string), typeof(string), typeof(string))
-            .Invoke(null, new object[] { title, layout, state });
-    }
-
-    static string LayoutName(uint layout) {
-        return (string)Method("LayoutName", typeof(uint)).Invoke(null, new object[] { layout });
-    }
-
     static string Label(string name) {
         return (string)Method("LanguageLabel", typeof(string)).Invoke(null, new object[] { name });
     }
@@ -138,24 +129,9 @@ static class TrayIconRenderingRegression {
         }
     }
 
-    static void CheckTooltip() {
-        var title = "Mahou (魔法)";
-        var text = Tooltip(title, "Русский", null);
-        Check(text == title + "\nРусский", "tooltip layout line: " + text);
-        text = Tooltip(title, "Русский", "Отключено");
-        Check(text == title + "\nРусский\n[Отключено]", "tooltip state line: " + text);
-        text = Tooltip(title, new string('x', 200), new string('y', 200));
-        Check(text.Length <= 63, "tooltip must fit the NotifyIcon limit: " + text.Length);
-        Check(text.StartsWith(title + "\n"), "tooltip must keep its title");
-        Check(Tooltip(title, "", "").Equals(title), "empty lines must be omitted");
-        foreach (var line in Tooltip(title, "English", "Disabled").Split('\n'))
-            Check(line.Length <= 32, "tooltip lines must stay short: " + line);
-    }
-
-    static void CheckNames() {
-        Check(LayoutName(0x04190419) == "Русский", "Russian layout name: " + LayoutName(0x04190419));
-        Check(LayoutName(0x04090409) == "English", "English layout name: " + LayoutName(0x04090409));
-        Check(LayoutName(0) == "", "unknown layout must give an empty name");
+    static void CheckTooltipAndLabels() {
+        var tooltip = (string)renderer.GetField("TooltipText", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        Check(tooltip == "Mahou", "tray tooltip must be just \"Mahou\": " + tooltip);
         Check(Label("ru") == "RU" && Label("rus") == "RU" && Label("") == "?", "language label");
     }
 
@@ -169,8 +145,7 @@ static class TrayIconRenderingRegression {
         CheckLabelsFit();
         CheckTransparentContrast();
         CheckImageScaling();
-        CheckTooltip();
-        CheckNames();
+        CheckTooltipAndLabels();
         if (failures > 0) {
             Console.Error.WriteLine("Tray icon rendering regression failed: " + failures);
             return 1;

@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -24,43 +23,8 @@ namespace Mahou {
 			return Math.Max(MinimumSize, Math.Min(MaximumSize, size));
 		}
 
-		/// <summary>First tooltip line.</summary>
-		internal const string TooltipTitle = "Mahou (魔法)";
-		/// <summary>NotifyIcon.Text limit in .NET Framework (longer text throws).</summary>
-		internal const int TooltipLimit = 63;
-
-		/// <summary>
-		/// Short multi-line tooltip: title, layout and optional state, each on its own line so the
-		/// Windows 11 notification-area tooltip never clips it; always within <see cref="TooltipLimit"/>.
-		/// </summary>
-		internal static string TooltipText(string title, string layout, string state) {
-			var text = String.IsNullOrEmpty(title) ? "Mahou" : title.Trim();
-			foreach (var line in new[] { layout, String.IsNullOrEmpty(state) ? null : "[" + state.Trim() + "]" }) {
-				if (String.IsNullOrEmpty(line) || line.Trim().Length == 0) continue;
-				var room = TooltipLimit - text.Length - 1;
-				if (room < 2) break;
-				var value = line.Trim();
-				if (value.Length > room) value = value.Substring(0, room - 1) + "…";
-				text += "\n" + value;
-			}
-			return text.Length > TooltipLimit ? text.Substring(0, TooltipLimit) : text;
-		}
-
-		/// <summary>Native language name of a keyboard layout handle, e.g. "Русский", "English".</summary>
-		internal static string LayoutName(uint layout) {
-			foreach (var id in new[] { (int)(layout & 0xffff), (int)(layout >> 16) }) {
-				if (id <= 0) continue;
-				try {
-					var culture = new CultureInfo(id);
-					if (!culture.IsNeutralCulture && culture.Parent != null && culture.Parent.LCID != CultureInfo.InvariantCulture.LCID)
-						culture = culture.Parent;
-					var name = culture.NativeName;
-					if (String.IsNullOrEmpty(name)) continue;
-					return culture.TextInfo.ToUpper(name[0]) + name.Substring(1);
-				} catch (ArgumentException) { }
-			}
-			return "";
-		}
+		/// <summary>Tray tooltip: just the name, short enough that the Windows 11 tray never clips it.</summary>
+		internal const string TooltipText = "Mahou";
 
 		/// <summary>Short upper-case label for a two-letter language name, e.g. "ru" → "RU".</summary>
 		internal static string LanguageLabel(string languageName) {

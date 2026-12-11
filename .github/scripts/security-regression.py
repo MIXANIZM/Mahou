@@ -210,7 +210,7 @@ required = {
                      "previousBackground.Dispose()", "SetTrayIconFromBitmap(trayBitmap)"],
     "tray_renderer": ["WinAPI.DestroyIcon(handle);", "return (Icon)borrowed.Clone();",
                       "Earlier cached icons are intentionally not disposed",
-                      "internal const int TooltipLimit = 63;"],
+                      'internal const string TooltipText = "Mahou";'],
     "lang_panel": ["using (var pen = new Pen(borderColor))", "e.Graphics.DrawRectangle",
                    "previousFlag.Dispose()"],
     "translate": ["var borderColor = AeroEnabled && MahouUI.TrBorderAero",

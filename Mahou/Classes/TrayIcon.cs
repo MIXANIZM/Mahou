@@ -8,7 +8,6 @@ namespace Mahou {
         public NotifyIcon trIcon;
         ContextMenuStrip cMenu;
         ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa;
-        string tooltipLayout = "", tooltipState = "";
         /// <summary> Clipboard menu item. </summary>
 		ToolStripMenuItem Clip, CConvert, CTransli, CLast;
         /// <summary>Initializes new tray icon.</summary>
@@ -36,7 +35,7 @@ namespace Mahou {
             cMenu.Items.Add(Exi);
             cMenu.BackColor = System.Drawing.SystemColors.Control;
             cMenu.RenderMode = ToolStripRenderMode.System;
-            ApplyTooltip();
+            trIcon.Text = TrayIconRenderer.TooltipText;
             trIcon.ContextMenuStrip = cMenu;
             trIcon.MouseClick += (_,__) => { if (__.Button == MouseButtons.Left) MLBAction(_,__); };
             trIcon.MouseDoubleClick += (_,__) => { if (__.Button == MouseButtons.Left) MLBAction(_,__); };
@@ -91,26 +90,11 @@ namespace Mahou {
         		MMain.mahou.flagsCheck.Start();
             trIcon.Visible = true;
         }
-        /// <summary>Sets the tooltip line with the current layout name (empty to hide it).</summary>
-        public void SetTooltipLayout(string layout) {
-            layout = layout ?? "";
-            if (layout == tooltipLayout) return;
-            tooltipLayout = layout;
-            ApplyTooltip();
-        }
-        /// <summary>Sets the tooltip state line, e.g. "Disabled" (empty to hide it).</summary>
-        public void SetTooltipState(string state) {
-            tooltipState = state ?? "";
-            ApplyTooltip();
-        }
-        void ApplyTooltip() {
-            trIcon.Text = TrayIconRenderer.TooltipText(TrayIconRenderer.TooltipTitle, tooltipLayout, tooltipState);
-        }
         /// <summary>Refreshes tray icon various text.</summary>
         public void RefreshText(string TrText, string ShHiText, string ExiText, string EnaDisText,
                                 string RestartText, string ConvClipText, string TransliClipText, string ClipbText, string LatestText, string ChLaText) {
             // The long localized description is clipped by the Windows 11 tray tooltip; keep it short.
-            ApplyTooltip();
+            trIcon.Text = TrayIconRenderer.TooltipText;
             if (!String.IsNullOrEmpty(ShHiText))
             	ShHi.Text = ShHiText;
             if (!String.IsNullOrEmpty(ExiText))
