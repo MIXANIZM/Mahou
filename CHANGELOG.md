@@ -20,6 +20,7 @@
 - AutoSwitch rule matching uses a case-insensitive first-match index published with the parsed dictionary instead of lowercasing every rule on each Space; empty aliases never match.
 - Tray icons are rendered at the real notification-area size for the current display scale instead of a fixed 16×16 bitmap stretched by Windows. The text icon is a centered, bold two-letter label (`RU`, `EN`) fitted inside a rounded badge in the configured layout colors (or directly on the taskbar with an automatically readable color when the background is transparent); flags keep pixel-sharp edges; the default and symbol-ignore butterflies use the matching frame of the application icon.
 - The tray tooltip is now just `Mahou`, so Windows 11 no longer clips it.
+- Windows startup and restart from the tray menu keep the custom profile folder (`/C "folder"`) Mahou was started with; before, both silently fell back to the default `%APPDATA%\MIXANIZM Mahou` profile.
 
 ### Security
 

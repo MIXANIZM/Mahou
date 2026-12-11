@@ -51,6 +51,45 @@ namespace Mahou {
             return null;
         }
 
+        /// <summary>
+        /// Arguments that reopen the current profile: <c>/C "folder"</c> for a custom profile, otherwise empty.
+        /// Used by Windows startup and by restart so they keep the profile Mahou was started with.
+        /// </summary>
+        internal static string ProfileArguments() {
+            if (!UsesCustomPath || String.IsNullOrEmpty(DataRoot)) return String.Empty;
+            return "/C " + QuoteArgument(DataRoot);
+        }
+
+        /// <summary>Arguments for the process that replaces this one on restart.</summary>
+        internal static string RestartArguments(int processId) {
+            var profile = ProfileArguments();
+            return "--restart-wait=" + processId + (profile.Length > 0 ? " " + profile : String.Empty);
+        }
+
+        /// <summary>Quotes one argument so CommandLineToArgvW / the CLR parse it back unchanged.</summary>
+        internal static string QuoteArgument(string value) {
+            if (value == null) value = String.Empty;
+            var result = new StringBuilder("\"");
+            var backslashes = 0;
+            foreach (var ch in value) {
+                if (ch == '\\') {
+                    backslashes++;
+                    continue;
+                }
+                if (ch == '"') {
+                    result.Append('\\', backslashes * 2 + 1);
+                    result.Append('"');
+                } else {
+                    result.Append('\\', backslashes);
+                    result.Append(ch);
+                }
+                backslashes = 0;
+            }
+            result.Append('\\', backslashes * 2);
+            result.Append('"');
+            return result.ToString();
+        }
+
         static string EnsureTrailingSeparator(string path) {
             if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)) return path;
             return path + Path.DirectorySeparatorChar;

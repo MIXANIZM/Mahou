@@ -60,8 +60,14 @@ namespace Mahou {
             }
         }
 
-        static string BuildCommand() {
-            return "\"" + Assembly.GetExecutingAssembly().Location + "\"";
+        /// <summary>
+        /// Startup command: the executable plus the current custom profile (<c>/C "folder"</c>), so Windows
+        /// starts Mahou with the same profile that enabled startup.
+        /// </summary>
+        internal static string BuildCommand() {
+            var command = "\"" + Assembly.GetExecutingAssembly().Location + "\"";
+            var profile = UserDataPaths.ProfileArguments();
+            return profile.Length > 0 ? command + " " + profile : command;
         }
 
         static string NormalizeCommand(string value) {

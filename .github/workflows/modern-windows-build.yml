@@ -146,6 +146,12 @@ jobs:
           & $trayIconTestExe (Join-Path $build1 'Mahou.exe')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          $startupProfileTestExe = Join-Path $root "artifacts/$platform/StartupProfileRegression.exe"
+          & $csc /nologo "/platform:$platform" "/out:$startupProfileTestExe" .github/tests/StartupProfileRegression.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $startupProfileTestExe (Join-Path $build1 'Mahou.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           $files = @('Mahou.exe','Mahou.exe.config','AS_dict.txt')
           $lines = @()
           foreach ($file in $files) {

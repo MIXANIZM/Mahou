@@ -26,6 +26,8 @@ The AutoSwitch independence gate proves that snippets UI/runtime/persistence is 
 4. flags scale to every tray size without losing colors, 2× scaling stays pixel-sharp, and non-square images are centered;
 5. the tray tooltip is exactly `Mahou` and two-letter labels are derived correctly.
 
+`StartupProfileRegression.exe` checks that the HKCU Run command and the restart arguments reopen the same custom profile: argument quoting round-trips through `CommandLineToArgvW`, the default profile keeps the bare quoted executable, and `/C` folders with spaces, Cyrillic, a drive root and a UNC path parse back unchanged. Physical check: enable "Start with Windows" from an instance started with `/C "folder"`, confirm the Run value ends with `/C "folder"`, and that tray Restart keeps the same settings.
+
 Physical check (Stage A): at the user's display scale the tray text icon shows a sharp, centered `RU`/`EN` badge that switches with the layout, flags mode shows a sharp flag, the default icon is the butterfly, and hovering shows just `Mahou`, unclipped.
 
 ## AGZ-MAH-0020 AutoSwitch dictionary startup regression

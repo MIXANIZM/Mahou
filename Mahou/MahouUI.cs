@@ -2204,7 +2204,7 @@ namespace Mahou {
 			try {
 				var psi = new ProcessStartInfo {
 					FileName = Application.ExecutablePath,
-					Arguments = "--restart-wait=" + Process.GetCurrentProcess().Id,
+					Arguments = UserDataPaths.RestartArguments(Process.GetCurrentProcess().Id),
 					WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory,
 					UseShellExecute = true
 				};
