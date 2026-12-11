@@ -676,11 +676,13 @@ namespace Mahou {
 			if (SymIgnEnabled) {
 				SymIgnEnabled = false;
 				MMain.MyConfs.WriteSave("Functions", "SymbolIgnoreModeEnabled", "false");
-				MMain.mahou.Icon = MMain.mahou.icon.trIcon.Icon = Properties.Resources.MahouTrayHD;
+				MMain.mahou.Icon = Properties.Resources.MahouTrayHD;
+				MMain.mahou.SetStaticTrayIcon(TrayIconRenderer.DefaultIcon);
 			} else {
 				MMain.MyConfs.WriteSave("Functions", "SymbolIgnoreModeEnabled", "true");
 				SymIgnEnabled = true;
-				MMain.mahou.Icon = MMain.mahou.icon.trIcon.Icon = Properties.Resources.MahouSymbolIgnoreMode;
+				MMain.mahou.Icon = Properties.Resources.MahouSymbolIgnoreMode;
+				MMain.mahou.SetStaticTrayIcon(TrayIconRenderer.SymbolIgnoreIcon);
 			}
 	    }
 		static void ConvertLastLine() {
@@ -809,9 +811,8 @@ namespace Mahou {
 				InitLangDisplays(true);
 				Text = Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
 				Text += " ["+MMain.Lang[Languages.Element.Disabled]+"]";
-				icon.trIcon.Text = icon.trIcon.Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
-				icon.trIcon.Text += " ["+MMain.Lang[Languages.Element.Disabled]+"]";
-				icon.trIcon.Icon = Properties.Resources.MahouTrayHD;
+				icon.SetTooltipState(MMain.Lang[Languages.Element.Disabled]);
+				SetStaticTrayIcon(TrayIconRenderer.DefaultIcon);
 				ENABLED = false;
 			} else {
 				ENABLED = true;
@@ -825,7 +826,7 @@ namespace Mahou {
 				if (UseJKL)
 					jklXHidServ.Init();
 				Text = Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
-				icon.trIcon.Text = icon.trIcon.Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
+				icon.SetTooltipState(null);
 				ChangeTrayIconToFlag(true);
 			}
 			icon.CheckEnDis(ENABLED);
@@ -2249,10 +2250,11 @@ namespace Mahou {
 			if (TrayFlags || TrayText) {
 				ChangeTrayIconToFlag(force);
 			} else {
-				if (HKSymIgn_tempEnabled && SymIgnEnabled && icon.trIcon.Icon != Properties.Resources.MahouSymbolIgnoreMode)
-					icon.trIcon.Icon = Properties.Resources.MahouSymbolIgnoreMode;
-				else if (!TrayFlags && !TrayText && icon.trIcon.Icon != Properties.Resources.MahouTrayHD)
-					icon.trIcon.Icon = Properties.Resources.MahouTrayHD;
+				if (HKSymIgn_tempEnabled && SymIgnEnabled) {
+					if (!ReferenceEquals(icon.trIcon.Icon, TrayIconRenderer.SymbolIgnoreIcon))
+						SetStaticTrayIcon(TrayIconRenderer.SymbolIgnoreIcon);
+				} else if (!ReferenceEquals(icon.trIcon.Icon, TrayIconRenderer.DefaultIcon))
+					SetStaticTrayIcon(TrayIconRenderer.DefaultIcon);
 			}
 			if (!blueIcon && HKSymIgn_tempEnabled && SymIgnEnabled) {
 				blueIcon = true;
@@ -2276,8 +2278,10 @@ namespace Mahou {
 			if (source == null || icon == null || icon.trIcon == null) return;
 			IntPtr nativeHandle = IntPtr.Zero;
 			Icon next = null;
+			bool fittedCreated;
+			var fitted = TrayIconRenderer.FitToTray(source, out fittedCreated);
 			try {
-				nativeHandle = source.GetHicon();
+				nativeHandle = fitted.GetHicon();
 				using (var borrowed = Icon.FromHandle(nativeHandle))
 					next = (Icon)borrowed.Clone();
 				icon.trIcon.Icon = next;
@@ -2288,9 +2292,10 @@ namespace Mahou {
 			} finally {
 				if (next != null) next.Dispose();
 				if (nativeHandle != IntPtr.Zero) WinAPI.DestroyIcon(nativeHandle);
+				if (fittedCreated) fitted.Dispose();
 			}
 		}
-		void SetStaticTrayIcon(Icon source) {
+		internal void SetStaticTrayIcon(Icon source) {
 			if (icon == null || icon.trIcon == null) return;
 			icon.trIcon.Icon = source;
 			var previous = generatedTrayIcon;
@@ -2304,7 +2309,8 @@ namespace Mahou {
 			IfDispose(ref FLAG);
 			if (!ENABLED) {
 				Debug.WriteLine("NOT ENABLED");
-				FLAG = new Bitmap(Properties.Resources.MahouTrayHD.ToBitmap());
+				using (var disabledIcon = Properties.Resources.MahouTrayHD)
+					FLAG = new Bitmap(disabledIcon.ToBitmap());
 				return;
 			}
 			if (force) {
@@ -2407,17 +2413,15 @@ namespace Mahou {
 					if (TrayText) {
 						Debug.WriteLine("Drawing the text layout *icon* in tray.");
 						var n2 = true;
-						var t = char.ToUpper(flagname[0]) + flagname.Substring(1);
+						var t = TrayIconRenderer.LanguageLabel(flagname);
 						var bg = LDCaretBack_temp;
 						var fg = LDCaretFore_temp;
-						var fn = LDCaretFont_temp;
 						if (lcid == (MAIN_LAYOUT2>>16)) {
 							bg = Layout2Back_temp;
 							if (Layout2TransparentBack_temp) {
 								bg = Color.Transparent;
 							}
 							fg = Layout2Fore_temp;
-							fn = Layout2Font_temp;
 							if (!String.IsNullOrEmpty(Layout2TText)) t = Layout2TText;
 							n2 = false;	
 						} else if (lcid == (MAIN_LAYOUT1>>16)) {
@@ -2426,28 +2430,15 @@ namespace Mahou {
 								bg = Color.Transparent;
 							}
 							fg = Layout1Fore_temp;
-							fn = Layout1Font_temp;
 							if (!String.IsNullOrEmpty(Layout1TText)) t = Layout1TText;
 							n2 = false;	
 			            }
 						Debug.WriteLine("D" + n2);
-						var b = new Bitmap(16, 16);
-						var g = Graphics.FromImage(b);
-						var sf = new StringFormat(){ LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Center };
-						var sb = new SolidBrush(fg);
-						g.Clear(bg);
-						g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SystemDefault;
-						g.DrawString(t, fn, sb, new PointF(8, 8), sf);
-						g.Dispose();
-						sf.Dispose();
-						sb.Dispose();
 						IfDispose(ref ITEXT);
-						ITEXT = new Bitmap(b);
-						if (n2 && LDCaretUseFlags_temp) {
-							IfDispose(ref ITEXT);
+						if (n2 && LDCaretUseFlags_temp)
 							ITEXT = new Bitmap(FLAG);
-						}
-						b.Dispose();
+						else
+							ITEXT = TrayIconRenderer.RenderText(t, fg, bg, TrayIconRenderer.TraySize());
 					}
 					latestSwitch = flagname;
 				}
@@ -2469,6 +2460,7 @@ namespace Mahou {
 	//			Debug.WriteLine("refresh?"+ (lastTrayFlagLayout != lcid || force));
 				if (lastTrayFlagLayout != lcid || force) {
 					RefreshFLAG(force);
+					icon.SetTooltipLayout(TrayIconRenderer.LayoutName(lcid));
 					Bitmap b = null;
 					try {
 						if (FLAG != null) b = new Bitmap(FLAG);
@@ -2477,7 +2469,7 @@ namespace Mahou {
 							b = new Bitmap(ITEXT);
 						}
 						if (b != null) SetTrayIconFromBitmap(b);
-						else SetStaticTrayIcon(Mahou.Properties.Resources.MahouTrayHD);
+						else SetStaticTrayIcon(TrayIconRenderer.DefaultIcon);
 					} finally {
 						if (b != null) b.Dispose();
 					}

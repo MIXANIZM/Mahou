@@ -140,6 +140,12 @@ jobs:
           & $autoSwitchStartupTestExe (Join-Path $build1 'Mahou.exe') (Join-Path $build1 'AS_dict.txt')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          $trayIconTestExe = Join-Path $root "artifacts/$platform/TrayIconRenderingRegression.exe"
+          & $csc /nologo "/platform:$platform" "/out:$trayIconTestExe" .github/tests/TrayIconRenderingRegression.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $trayIconTestExe (Join-Path $build1 'Mahou.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           $files = @('Mahou.exe','Mahou.exe.config','AS_dict.txt')
           $lines = @()
           foreach ($file in $files) {

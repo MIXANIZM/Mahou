@@ -123,6 +123,7 @@
     <Compile Include="Classes\Memory.cs" />
     <Compile Include="Classes\NativeClipboard.cs" />
     <Compile Include="Classes\TrayIcon.cs" />
+    <Compile Include="Classes\TrayIconRenderer.cs" />
     <Compile Include="Classes\Configs.cs" />
     <Compile Include="Classes\WinAPI.cs" />
     <Compile Include="Classes\RawInputForm.cs" />

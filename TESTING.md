@@ -16,6 +16,19 @@ python .github/scripts/input-surface-probe-regression.py
 
 The AutoSwitch independence gate proves that snippets UI/runtime/persistence is absent, legacy files are not accessed or deleted, AutoSwitch routing is outside legacy snippets state, and dictionary values are literal. The AutoSwitch containment gate locks the exact `notepad.exe` + `RichEditD2DPT` rejection, source-context capture, immediate/deferred revalidation call sites, workflow integration, and unchanged runtime version. The AutoSwitch dictionary startup gate rejects suffix-copy parsing, duplicate configuration-load parsing, character-sized count arrays and unsuppressed programmatic `TextChanged` work. The other source gates check Mahou safety invariants, common Russian/English Smart Caps localization markers, UI resource consistency, and artifact provenance. The Chrome editing-core gates separately check the test-only MV3 manifest, permission boundary, absence of active mutation/network/remote-code/Native Messaging paths, exact diagnostic marker, fixed candidates, fail-closed control and stale-state rules, adjacent-text preservation contracts, and post-mutation verification logic. The input-surface probe gate checks that the standalone executable source contains no mutation, selection, keyboard, clipboard, hook, injection, actual-text or window-title APIs and retains the required schema, embedded commit, redaction and password-suppression markers. None of these source tests replace runtime testing.
 
+## AGZ-MAH-0024 tray icon rendering
+
+`TrayIconRenderingRegression.exe` runs against each Release x86 and x64 `Mahou.exe` and checks that:
+
+1. text labels (`RU`, `EN`, `ENG`, `Ру`, `?`, `WWWW`, `日本`) at 16, 20, 24, 32, 40 and 48 px stay inside a one-pixel margin, are centered within two pixels and are not tiny, with both a badge and a transparent background, for dark and light taskbars;
+2. badges are opaque with rounded corners, and transparent mode keeps transparent corners;
+3. an unreadable label color on a transparent background is replaced by a readable one for the taskbar theme, and a readable color is kept;
+4. flags scale to every tray size without losing colors, 2× scaling stays pixel-sharp, and non-square images are centered;
+5. the tooltip stays within the 63-character `NotifyIcon` limit, keeps its title and puts layout and state on short separate lines;
+6. layout names (`Русский`, `English`) and two-letter labels are derived correctly.
+
+Physical check (Stage A): at the user's display scale the tray text icon shows a sharp, centered `RU`/`EN` badge that switches with the layout, flags mode shows a sharp flag, the default icon is the butterfly, and hovering shows `Mahou (魔法)` with the layout name on the next line, unclipped.
+
 ## AGZ-MAH-0020 AutoSwitch dictionary startup regression
 
 The candidate at `5527f662cb844ba90d264f5b93cb27f8334bf295` is permanently rejected as `USER_SMOKE_FAILED / STARTUP_HANG_HIGH_CPU`. Do not ask the user to run it again.
